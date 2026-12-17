@@ -12,6 +12,9 @@ export const hero = {
   eyebrow: 'Nathan Tran',
   headline: 'I teach computers to see.',
   tagline: 'Third-year CS at Georgia Tech. Computer vision, XR, and the occasional video game.',
+  // Buttons under the tagline. The first jumps to Projects; the second opens
+  // links.resume in a new tab.
+  cta: { projects: 'See projects', resume: 'Resume' },
 }
 
 /* ---------- Links (used by the Contact section) ---------- */
@@ -132,6 +135,10 @@ export interface Project {
    *  omitted. Set this so the panel takes the shape of what's actually in it
    *  rather than a fixed box that crops a mismatched video/screenshot/logo. */
   mediaAspect?: number
+  /** Set to 1, 2 or 3 to pin this project to the Featured row above the
+   *  wheel, in that order. Its card shows the media, the pill, the title and
+   *  the first sentence of `text`. Leave it off everywhere else. */
+  featured?: number
 }
 export interface ProjectCategory {
   name: string
@@ -141,6 +148,8 @@ export interface ProjectCategory {
 export const projects = {
   heading: 'Projects',
   subhead: 'Expand a category to explore.',
+  // Label over the Featured row (projects with `featured:` set).
+  featuredLabel: 'Featured',
   // ➕ Add a project inside the matching category's `projects` list.
   //    The wheel shows exactly four categories (one per compass point).
   categories: [
@@ -155,6 +164,7 @@ export const projects = {
           href: 'https://github.com/ntran306/Ratfinder3600',
           media: 'https://res.cloudinary.com/evfukudw/video/upload/v1789702113/ratfinder-demo.mp4',
           mediaAspect: 960 / 402,
+          featured: 2,
         },
         {
           title: 'FletchFlow',
@@ -164,6 +174,7 @@ export const projects = {
           href: 'https://github.com/ntran306/FletchFlow',
           media: 'https://res.cloudinary.com/evfukudw/video/upload/v1789702113/fletchflow-demo.mp4',
           mediaAspect: 960 / 540,
+          featured: 1,
         },
       ],
     },
@@ -184,6 +195,7 @@ export const projects = {
             '/assets/sleighers-5.jpg',
           ],
           mediaAspect: 1280 / 720,
+          featured: 3,
         },
         {
           title: 'Chime',
