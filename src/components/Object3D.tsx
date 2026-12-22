@@ -58,7 +58,7 @@ export default function Object3D() {
       const { x: rx, y: ry } = rot.current
       const cx = Math.cos(rx), sx = Math.sin(rx), cy = Math.cos(ry), sy = Math.sin(ry)
       const pts = VERTS.map(([x, y, z]) => {
-        let X = x * cy - z * sy
+        const X = x * cy - z * sy
         let Z = x * sy + z * cy
         const Y = y * cx - Z * sx
         Z = y * sx + Z * cx

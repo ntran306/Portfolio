@@ -308,6 +308,10 @@ a{ color:inherit; text-decoration:none; }
   font-size: clamp(14px, 1.6vw, 16px); margin: 18px 0 0; max-width: 460px;
   color: var(--muted); text-shadow: 0 2px 18px rgba(6,15,29,.9);
 }
+/* The hero's next step: jump to the work, or grab the resume. 44px tall so
+   both are comfortable tap targets. */
+.hero__actions{ display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+.hero__actions .btn{ min-height: 44px; padding: 11px 20px; font-size: 14.5px; }
 
 /* Wave divider at the Home → About seam. Strokes rather than fills, since the
    page colour is identical on both sides. Spans the whole section (not just the
@@ -518,6 +522,53 @@ section.exp{ padding: 0; display: block; }
   .exp-list.reveal.is-visible .exp-card--static:hover{ transform: translateY(-3px); }
 }
 
+/* Featured row: three projects shown before any click, above the wheel. */
+.proj-feat{ margin: 34px 0 8px; }
+.proj-feat__label{
+  display: block; margin-bottom: 14px;
+  font-size: 11.5px; font-weight: 700; letter-spacing: .24em; text-transform: uppercase; color: var(--blue2);
+}
+.proj-feat__row{ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.proj-feat__card{
+  display: flex; flex-direction: column; text-align: left; padding: 0; overflow: hidden;
+  border-radius: 16px; border: 1px solid rgba(106,166,255,.18);
+  background: rgba(255,255,255,.025); color: var(--text); font: inherit; cursor: pointer;
+  transition: border-color .2s ease, transform .2s ease, background .2s ease;
+}
+.proj-feat__card:hover{ border-color: rgba(106,166,255,.4); background: rgba(106,166,255,.05); transform: translateY(-3px); }
+.proj-feat__media{
+  position: relative; aspect-ratio: 16 / 9; overflow: hidden;
+  background: radial-gradient(circle at 50% 40%, rgba(106,166,255,.10), transparent 70%), rgba(255,255,255,.02);
+  border-bottom: 1px solid rgba(106,166,255,.14);
+}
+.proj-feat__media img, .proj-feat__media video{ width: 100%; height: 100%; object-fit: cover; display: block; }
+.proj-feat__media--contain img, .proj-feat__media--contain video{ object-fit: contain; padding: 10%; }
+.proj-feat__ph{ position: absolute; inset: 0; }
+.proj-feat__body{ display: flex; flex-direction: column; gap: 8px; padding: 14px 16px 16px; flex: 1; }
+.proj-feat__top{ display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.proj-feat__name{ margin: 0; font-size: 17px; font-weight: 760; }
+.proj-feat__text{ margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.55; flex: 1; }
+.proj-feat__more{
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 4px;
+  font-size: 13px; font-weight: 650; color: var(--blue2);
+}
+.proj-feat__more svg{ width: 14px; height: 14px; transition: transform .2s ease; }
+.proj-feat__card:hover .proj-feat__more svg{ transform: translateX(3px); }
+/* Phones and small tablets: a swipeable row, each card most of the screen wide
+   so the next one peeks in and says "there's more". */
+@media (max-width: 760px){
+  .proj-feat__row{
+    display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 14px;
+    margin: 0 -24px; padding: 0 24px 6px; scrollbar-width: none;
+  }
+  .proj-feat__row::-webkit-scrollbar{ display: none; }
+  .proj-feat__card{ flex: 0 0 82%; scroll-snap-align: start; }
+}
+@media (prefers-reduced-motion: reduce){
+  .proj-feat__card, .proj-feat__more svg{ transition: none; }
+  .proj-feat__card:hover{ transform: none; }
+}
+
 /* Projects — radial wheel */
 .proj-stage{ position: relative; }
 .proj-wheel{
@@ -656,12 +707,14 @@ section.exp{ padding: 0; display: block; }
 /* Right panel: explanation on the left, media on the right. */
 .proj-orbit__detail{
   position: absolute; top: 0; bottom: 0; right: 0;
-  left: clamp(270px, 38%, 400px);
+  left: clamp(270px, 30%, 320px);
   /* Media gets the majority share — this area is as tall as the dial is wide
      (it's a square), so a media box sized off a modest width share sits with
      a lot of unused height above and below it once centered. Giving it more
      width also grows its height (aspect-ratio-driven), closing that gap. */
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 52%);
+  /* Media leads: it takes the left, larger column (order: -1 below) and the
+     write-up sits beside it, so the demo is the first thing the eye lands on. */
+  display: grid; grid-template-columns: minmax(260px, 58%) minmax(0, 1fr);
   align-items: center; gap: clamp(20px, 3vw, 44px);
   animation: projDetailIn .45s cubic-bezier(0.4, 0, 0.2, 1) both;
 }
@@ -673,7 +726,7 @@ section.exp{ padding: 0; display: block; }
 /* Mobile-only pager for a category with more than one project — desktop
    switches by spinning the dial instead, so this stays hidden there. */
 .proj-orbit__pager{ display: none; }
-.proj-orbit__text{ margin: 0; color: var(--muted); font-size: 15px; line-height: 1.6; }
+.proj-orbit__text{ margin: 0; color: var(--muted); font-size: 14.5px; line-height: 1.6; }
 .proj-orbit__cta{ margin-top: 6px; }
 
 /* Media box — image / gif / video, or a placeholder until one is set. The
@@ -686,6 +739,7 @@ section.exp{ padding: 0; display: block; }
    well under it, so it only guards a future outlier (e.g. a portrait video)
    from growing past what looks right beside the text column. */
 .proj-orbit__media{
+  order: -1;
   position: relative; width: 100%; aspect-ratio: 16 / 10; max-height: 460px;
   border-radius: 16px; overflow: hidden;
   border: 1px solid rgba(106,166,255,.22);
@@ -718,7 +772,11 @@ section.exp{ padding: 0; display: block; }
 .proj-orbit__media-ph span:first-child{ font-size: 30px; opacity: .7; }
 .proj-orbit__media-ph-label{ font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: rgba(234,240,255,.4); }
 
-/* Narrow screens: stack the explanation above the media, hide the dial arc and
+@media (max-width: 960px) and (min-width: 761px){
+  .proj-orbit__detail{ grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+
+/* Narrow screens: stack the media above the explanation, hide the dial arc and
    move the back button to a top-left row.
    .proj-orbit and .proj-orbit__detail are absolute on desktop, filling
    .proj-wheel's square (sized off its own width via aspect-ratio: 1) — fine

@@ -108,7 +108,7 @@ export default function HomeBall({ stateRef }: { stateRef?: React.RefObject<Ball
       const cosX = Math.cos(b.rotX), sinX = Math.sin(b.rotX)
       const cosY = Math.cos(b.rotY), sinY = Math.sin(b.rotY)
       const pts = VERTS.map(([x, y, z]) => {
-        let X = x * cosY - z * sinY
+        const X = x * cosY - z * sinY
         let Z = x * sinY + z * cosY
         const Y = y * cosX - Z * sinX
         Z = y * sinX + Z * cosX
@@ -281,7 +281,7 @@ export default function HomeBall({ stateRef }: { stateRef?: React.RefObject<Ball
       canvas.removeEventListener('pointerup', onUp)
       canvas.removeEventListener('pointercancel', onUp)
     }
-  }, [])
+  }, [stateRef])
 
   return <canvas ref={canvasRef} className="home-ball" aria-hidden="true" />
 }

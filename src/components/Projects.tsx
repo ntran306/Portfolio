@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { projects, type ProjectCategory } from '../content'
+import { projects, type Project, type ProjectCategory } from '../content'
 
 const GAP = 16 // half-gap (degrees) on each side of a cardinal
 const PAD = 12 // viewBox padding around the ring
@@ -66,22 +66,96 @@ function ProjectMedia({ media, title }: { media: string | string[]; title: strin
   )
 }
 
-function ProjectsOrbit({ category, onClose }: { category: ProjectCategory; onClose: () => void }) {
+/* ---------- Featured row: the work, visible before any click. Each card plays
+   its demo muted while on screen (paused off screen, and never autoplayed
+   under reduced motion) and opens its category on the wheel, already turned
+   to that project. ---------- */
+const firstSentence = (t: string) => {
+  const m = t.match(/^.*?[.!?](\s|$)/)
+  return (m ? m[0] : t).trim()
+}
+
+function FeaturedMedia({ project }: { project: Project }) {
+  const ref = useRef<HTMLVideoElement>(null)
+  const src = Array.isArray(project.media) ? project.media[0] : project.media
+
+  useEffect(() => {
+    const v = ref.current
+    if (!v) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const io = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) v.play().catch(() => { /* autoplay blocked: first frame stays */ })
+      else v.pause()
+    }, { threshold: 0.35 })
+    io.observe(v)
+    return () => io.disconnect()
+  }, [])
+
+  if (!src) return <div className="proj-feat__ph" aria-hidden="true" />
+  if (isVideo(src)) {
+    // #t=0.1 makes mobile Safari paint the first frame instead of a blank box.
+    return <video ref={ref} src={`${src}#t=0.1`} muted loop playsInline preload="metadata" aria-hidden="true" />
+  }
+  return <img src={src} alt="" loading="lazy" />
+}
+
+type Featured = { project: Project; cat: number; idx: number }
+
+function FeaturedRow({ items, onOpen }: { items: Featured[]; onOpen: (cat: number, idx: number) => void }) {
+  if (items.length === 0) return null
+  return (
+    <div className="proj-feat reveal">
+      <span className="proj-feat__label">{projects.featuredLabel}</span>
+      <div className="proj-feat__row">
+        {items.map(({ project, cat, idx }) => (
+          <button
+            key={project.title}
+            type="button"
+            className="proj-feat__card"
+            onClick={() => onOpen(cat, idx)}
+            aria-label={`${project.title}: open details`}
+          >
+            <div
+              className={`proj-feat__media${project.mediaFit === 'contain' ? ' proj-feat__media--contain' : ''}`}
+            >
+              <FeaturedMedia project={project} />
+            </div>
+            <div className="proj-feat__body">
+              <div className="proj-feat__top">
+                <h3 className="proj-feat__name">{project.title}</h3>
+                <span className="pill">{project.pill}</span>
+              </div>
+              <p className="proj-feat__text">{firstSentence(project.text)}</p>
+              <span className="proj-feat__more" aria-hidden="true">
+                Details
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+              </span>
+            </div>
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function ProjectsOrbit({ category, onClose, initial = 0 }: { category: ProjectCategory; onClose: () => void; initial?: number }) {
   const wrapRef = useRef<HTMLDivElement>(null)
   const dialRef = useRef<HTMLDivElement>(null)
   const diamondRefs = useRef<(HTMLButtonElement | null)[]>([])
   const N = category.projects.length
   const STEP = 360 / N // even spacing — project i rides at rot + i*STEP degrees
-  const [active, setActive] = useState(0)
+  // `initial` turns the dial to a given project on open (from a Featured card):
+  // project i sits at the apex when rot is -i*STEP.
+  const [active, setActive] = useState(initial)
   const [dir, setDir] = useState(1) // last travel direction — slides the detail panel to match
   const [geom, setGeom] = useState({ w: 0, h: 0, cx: 0, cy: 0, Rd: 0 })
   const geomRef = useRef(geom)
 
   // Continuous rotation: `rot` is what's painted, easing toward `target`.
   // The project nearest the apex (0°, due right of the dial center) is active.
-  const rot = useRef(0)
-  const target = useRef(0)
-  const activeIdx = useRef(0)
+  const rot = useRef(-initial * STEP)
+  const target = useRef(-initial * STEP)
+  const activeIdx = useRef(initial)
   const dragDist = useRef(0) // px moved since pointerdown — tells a drag from a click
   // Drag entry point shared with the diamonds' onPointerDown (they mount after
   // the effect runs, so they can't be wired up with addEventListener there).
@@ -242,7 +316,7 @@ function ProjectsOrbit({ category, onClose }: { category: ProjectCategory; onClo
 
   // Initial layout for the first paint; the rAF loop takes over immediately.
   const posOf = (i: number) => {
-    const a = (i * STEP * Math.PI) / 180
+    const a = ((i - initial) * STEP * Math.PI) / 180
     return { x: cx + Rd * Math.cos(a), y: cy + Rd * Math.sin(a) }
   }
 
@@ -356,6 +430,14 @@ function ProjectsOrbit({ category, onClose }: { category: ProjectCategory; onClo
 export default function Projects() {
   const cats = projects.categories.slice(0, 4)
   const [selected, setSelected] = useState<number | null>(null)
+  const [startAt, setStartAt] = useState(0) // project the dial opens on
+  const stageRef = useRef<HTMLDivElement>(null)
+
+  const featured: Featured[] = cats
+    .flatMap((c, cat) => c.projects.map((project: Project, idx) => ({ project, cat, idx })))
+    .filter((f) => f.project.featured)
+    .sort((a, b) => (a.project.featured ?? 0) - (b.project.featured ?? 0))
+    .slice(0, 3)
   const [R, setR] = useState(150) // ring radius — shrinks to fit narrow screens
 
   const wheelRef = useRef<HTMLDivElement>(null)
@@ -489,7 +571,17 @@ export default function Projects() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const pick = (i: number) => { stopMomentum(); setSelected((prev) => (prev === i ? null : i)) }
+  const pick = (i: number) => { stopMomentum(); setStartAt(0); setSelected((prev) => (prev === i ? null : i)) }
+
+  // A Featured card opens its category already turned to that project, then
+  // brings the open dial into view.
+  const openFeatured = (cat: number, idx: number) => {
+    stopMomentum()
+    setStartAt(idx)
+    setSelected(cat)
+    const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    requestAnimationFrame(() => stageRef.current?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'center' }))
+  }
 
   return (
     <section id="projects" className="section">
@@ -499,7 +591,9 @@ export default function Projects() {
           <p>{projects.subhead}</p>
         </div>
 
-        <div className="proj-stage reveal">
+        <FeaturedRow items={featured} onOpen={openFeatured} />
+
+        <div className="proj-stage reveal" ref={stageRef}>
           <div className={`proj-wheel ${selected !== null ? 'is-open' : ''}`} ref={wheelRef}>
             <div
               className="proj-ring"
@@ -547,7 +641,12 @@ export default function Projects() {
           </div>
 
           {selected !== null && (
-            <ProjectsOrbit key={selected} category={cats[selected]} onClose={() => setSelected(null)} />
+            <ProjectsOrbit
+              key={`${selected}-${startAt}`}
+              category={cats[selected]}
+              initial={startAt}
+              onClose={() => setSelected(null)}
+            />
           )}
         </div>
       </div>
